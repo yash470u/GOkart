@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: gokart-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GOKART_MODEL_CACHE_SIZE
+        value: "1"
+      - key: GOKART_CORS_ORIGIN_REGEX
+        value: 'https://.*\.vercel\.app'
+      - key: GOKART_CORS_ORIGINS
+        value: '["http://localhost:3000","http://127.0.0.1:3000"]'

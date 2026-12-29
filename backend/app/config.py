@@ -28,7 +28,9 @@ class Settings(BaseSettings):
     default_num_workers: int = 0  # Safe default on Windows; configurable per run
     default_seed: int = 42
     ood_confidence_threshold: float = 0.45
+    model_cache_size: int = 6
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    cors_origin_regex: str = ""
 
 
 settings = Settings()

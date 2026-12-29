@@ -19,6 +19,16 @@ from app.services.inference_service import predict_image_bytes
 router = APIRouter(prefix="/predict", tags=["inference"])
 
 
+def _predict_or_404(**kwargs) -> dict:
+    try:
+        return predict_image_bytes(**kwargs)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=f"{exc}. This checkpoint's weights may not be included in a lightweight deployment.",
+        ) from exc
+
+
 @router.get("/samples")
 def list_demo_samples() -> list[dict]:
     """List curated grocery test sample images available for instant scanner testing."""
@@ -55,7 +65,7 @@ async def predict_product(
 
     img_bytes = await file.read()
     filename = file.filename or "upload.jpg"
-    primary_res = predict_image_bytes(
+    primary_res = _predict_or_404(
         db=db,
         checkpoint=primary,
         image_bytes=img_bytes,
@@ -70,7 +80,7 @@ async def predict_product(
         cmp_ckpt = db.get(Checkpoint, compare_checkpoint_id)
         if cmp_ckpt is None:
             raise HTTPException(status_code=404, detail="Comparison checkpoint not found")
-        comparison_res = predict_image_bytes(
+        comparison_res = _predict_or_404(
             db=db,
             checkpoint=cmp_ckpt,
             image_bytes=img_bytes,
@@ -107,7 +117,7 @@ async def predict_scene_crops(
 
     results = []
     for meta, crop_bytes in regions:
-        pred = predict_image_bytes(
+        pred = _predict_or_404(
             db=db,
             checkpoint=ckpt,
             image_bytes=crop_bytes,

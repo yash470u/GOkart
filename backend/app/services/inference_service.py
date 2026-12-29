@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
+from collections import OrderedDict
+import gc
 import io
 import json
 import math
 from pathlib import Path
+import threading
 import time
 
 from PIL import Image
@@ -21,10 +23,20 @@ from app.ml.data_pipeline import build_transforms
 from app.ml.trainer import resolve_device
 
 
-@lru_cache(maxsize=6)
+_MODEL_CACHE: OrderedDict[tuple[str, int], tuple[IncrementalProductNet, list[str], dict]] = OrderedDict()
+_CACHE_LOCK = threading.Lock()
+
+
 def _load_model_cached(weights_path_str: str, mtime_ns: int) -> tuple[IncrementalProductNet, list[str], dict]:
-    """Load checkpoint weights into memory with mtime-keyed cache."""
-    del mtime_ns
+    """Load checkpoint weights into memory with an LRU cache bounded by settings.model_cache_size."""
+    key = (weights_path_str, mtime_ns)
+    max_items = max(1, int(settings.model_cache_size))
+    with _CACHE_LOCK:
+        cached = _MODEL_CACHE.get(key)
+        if cached is not None:
+            _MODEL_CACHE.move_to_end(key)
+            return cached
+
     payload = torch.load(weights_path_str, map_location="cpu", weights_only=True)
     net_cfg = NetworkConfig(**payload["network_config"])
     class_names: list[str] = list(payload["class_names"])
@@ -33,7 +45,18 @@ def _load_model_cached(weights_path_str: str, mtime_ns: int) -> tuple[Incrementa
     device = resolve_device()
     model.to(device)
     model.eval()
-    return model, class_names, payload
+    entry = (model, class_names, payload)
+
+    evicted = False
+    with _CACHE_LOCK:
+        _MODEL_CACHE[key] = entry
+        _MODEL_CACHE.move_to_end(key)
+        while len(_MODEL_CACHE) > max_items:
+            _MODEL_CACHE.popitem(last=False)
+            evicted = True
+    if evicted:
+        gc.collect()
+    return entry
 
 
 def _get_model_for_checkpoint(checkpoint: Checkpoint) -> tuple[IncrementalProductNet, list[str], dict]:
