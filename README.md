@@ -16,18 +16,19 @@ GOkart is an end-to-end **Class-Incremental Learning (CIL)** system and research
 
 ### 1. Backend (FastAPI on port 8000)
 ```powershell
-& "e:\PROJECTS\mini pro\.venv\Scripts\python.exe" -m uvicorn app.main:app --app-dir "e:\PROJECTS\mini pro\backend" --host 127.0.0.1 --port 8000
+cd backend
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 ### 2. Frontend (Next.js on port 3000)
 ```powershell
-cd "e:\PROJECTS\mini pro\frontend"
+cd frontend
 npm run dev
 ```
 
 ### 3. Prepare Dataset & Run Reproducible Benchmark
 ```powershell
-& "e:\PROJECTS\mini pro\.venv\Scripts\python.exe" "e:\PROJECTS\mini pro\scripts\prepare_dataset.py" --dataset all
-& "e:\PROJECTS\mini pro\.venv\Scripts\python.exe" "e:\PROJECTS\mini pro\scripts\run_benchmark.py" --dataset-name grocery_store --dataset-root "e:\PROJECTS\mini pro\storage\datasets\grocery_store" --initial-classes 21 --classes-per-stage 15 --epochs 8 --suite full
-& "e:\PROJECTS\mini pro\.venv\Scripts\python.exe" "e:\PROJECTS\mini pro\scripts\export_report_assets.py"
+python scripts/prepare_dataset.py --dataset all
+python scripts/run_benchmark.py --dataset-name grocery_store --dataset-root "storage/datasets/grocery_store" --initial-classes 21 --classes-per-stage 15 --epochs 8 --suite full
+python scripts/export_report_assets.py
 ```
